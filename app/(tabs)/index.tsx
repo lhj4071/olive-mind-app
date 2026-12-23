@@ -17,6 +17,8 @@ import {
   TextInput, TouchableOpacity,
   View,
 } from 'react-native';
+import AppModal from '../../src/components/AppModal';
+import { contentWidth } from '../../src/styles/layout';
 import { showAlert } from '../../src/lib/alert';
 import { LineChart } from 'react-native-chart-kit';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -45,7 +47,7 @@ import { saveTestResult } from '../../src/lib/supabase';
 import { GOALS, ROUTINE_MAP, type Domain } from '../../src/constants/goalData';
 
 // ── Layout constants ──────────────────────────────────────────────────────────
-const SCREEN_W = Dimensions.get('window').width;
+const SCREEN_W = contentWidth();   // 본문 열 폭 (넓은 화면에선 창 폭이 아님)
 const CARD_MX  = 20;
 const CARD_PAD = 16;
 const THUMB_R  = 14;
@@ -911,7 +913,7 @@ export default function HomeScreen() {
   };
 
   const renderSleepSettingsModal = () => (
-    <Modal
+    <AppModal
       visible={sleepSettingsModal}
       animationType="slide"
       transparent={false}
@@ -973,11 +975,11 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </ScrollView>
       </SafeAreaView>
-    </Modal>
+    </AppModal>
   );
 
   const renderAssessPickerModal = () => (
-    <Modal
+    <AppModal
       visible={assessPickerVisible}
       animationType="slide"
       transparent={false}
@@ -1015,7 +1017,7 @@ export default function HomeScreen() {
           <View style={{ height: 20 }} />
         </ScrollView>
       </SafeAreaView>
-    </Modal>
+    </AppModal>
   );
 
   const renderCalmZone = () => {
@@ -1233,7 +1235,7 @@ export default function HomeScreen() {
 
   // ── 루틴 편집 모달 ────────────────────────────────────────────────────────
   const renderRoutineEditModal = () => (
-    <Modal visible={routineEditModal} animationType="slide" transparent={false} onRequestClose={() => setRoutineEditModal(false)}>
+    <AppModal visible={routineEditModal} animationType="slide" transparent={false} onRequestClose={() => setRoutineEditModal(false)}>
       <SafeAreaView style={s.modalSafe}>
         <View style={s.modalHeader}>
           <TouchableOpacity onPress={() => setRoutineEditModal(false)} style={s.modalCloseBtn}>
@@ -1315,7 +1317,7 @@ export default function HomeScreen() {
           </View>
         </ScrollView>
       </SafeAreaView>
-    </Modal>
+    </AppModal>
   );
 
   const renderAssessCard = (type: AssessType) => {
@@ -1417,7 +1419,7 @@ export default function HomeScreen() {
     const progress   = Math.min(questionIdx / questions.length, 1);
 
     return (
-      <Modal visible animationType="slide" transparent={false} onRequestClose={() => setAssessModal(null)}>
+      <AppModal visible animationType="slide" transparent={false} onRequestClose={() => setAssessModal(null)}>
         <SafeAreaView style={s.modalSafe}>
           {/* 모달 헤더 */}
           <View style={s.modalHeader}>
@@ -1511,7 +1513,7 @@ export default function HomeScreen() {
             </ScrollView>
           )}
         </SafeAreaView>
-      </Modal>
+      </AppModal>
     );
   };
 
@@ -1524,7 +1526,7 @@ export default function HomeScreen() {
   };
 
   const renderEmotionDictModal = () => (
-    <Modal
+    <AppModal
       visible={emotionModalVisible}
       animationType="slide"
       transparent={false}
@@ -1644,7 +1646,7 @@ export default function HomeScreen() {
           </ScrollView>
         )}
       </SafeAreaView>
-    </Modal>
+    </AppModal>
   );
 
   // ── Main return ───────────────────────────────────────────────────────────

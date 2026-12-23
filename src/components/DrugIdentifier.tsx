@@ -13,6 +13,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import AppModal from './AppModal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { C } from '../styles/theme';
 import {
@@ -632,12 +633,12 @@ export default function DrugIdentifier({ onSelect, onClose }: DrugIdentifierProp
       {step === 'detail' && renderDetail()}
 
       {/* 이미지 확대 모달 */}
-      <Modal visible={!!zoomUri} transparent animationType="fade" onRequestClose={() => setZoomUri(null)}>
+      <AppModal visible={!!zoomUri} transparent animationType="fade" onRequestClose={() => setZoomUri(null)}>
         <TouchableOpacity style={s.zoomOverlay} onPress={() => setZoomUri(null)} activeOpacity={1}>
           <Image source={{ uri: zoomUri ?? '' }} style={s.zoomImg} resizeMode="contain" />
           <Text style={s.zoomHint}>탭하여 닫기</Text>
         </TouchableOpacity>
-      </Modal>
+      </AppModal>
     </SafeAreaView>
   );
 }

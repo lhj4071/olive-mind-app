@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { DefaultTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SQLiteProvider, defaultDatabaseDirectory, useSQLiteContext } from 'expo-sqlite';
 import { Paths } from 'expo-file-system';
@@ -13,6 +13,7 @@ import { supabase } from '../src/lib/supabase';
 import { useAuthStore } from '../src/store/useAuthStore';
 import { useAppStore } from '../src/store/useAppStore';
 import { pullFromSupabase } from '../src/lib/syncService';
+import { centeredColumn } from '../src/styles/layout';
 
 if (Platform.OS === 'android') {
   registerWidgetTaskHandler(widgetTaskHandler);
@@ -77,8 +78,20 @@ function InnerLayout() {
 
   useProtectedRoute();
 
-  return <Stack screenOptions={{ headerShown: false }} />;
+  // 탭 묶음은 자체 레이아웃(사이드바 + 본문 열)을 가지므로 제외,
+  // 나머지 화면(로그인·검사·목표 설정 등)은 넓은 화면에서 가운데 본문 열로.
+  return (
+    <Stack
+      screenOptions={({ route }) => ({
+        headerShown:  false,
+        contentStyle: route.name === '(tabs)' ? undefined : centeredColumn,
+      })}
+    />
+  );
 }
+
+// 내비게이션 배경을 투명하게 — 화면 뒤의 크림색 그라데이션이 넓은 화면 양옆까지 보이도록
+const NAV_THEME = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: 'transparent' } };
 
 export default function RootLayout() {
   const dbDirectory = useMemo(() => {
@@ -104,7 +117,9 @@ export default function RootLayout() {
           directory={dbDirectory}
           onInit={initializeDatabase}
         >
-          <InnerLayout />
+          <ThemeProvider value={NAV_THEME}>
+            <InnerLayout />
+          </ThemeProvider>
         </SQLiteProvider>
       </LinearGradient>
     </GestureHandlerRootView>

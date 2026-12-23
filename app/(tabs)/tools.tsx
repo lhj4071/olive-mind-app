@@ -29,6 +29,8 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
+import AppModal from '../../src/components/AppModal';
+import { contentWidth } from '../../src/styles/layout';
 import { showAlert } from '../../src/lib/alert';
 import Animated, {
   Easing,
@@ -53,12 +55,12 @@ const RELAX_SEC       = 10;
 
 const BREATH_VIDEO_OFFSET_Y = 0;
 
-const SCREEN_W    = Dimensions.get('window').width;
+const SCREEN_W    = contentWidth();   // 본문 열 폭 (넓은 화면에선 창 폭이 아님)
 const SCREEN_H    = Dimensions.get('window').height;
 const ORB_SIZE    = Math.min(SCREEN_W * 0.68, 280);
 const CIRCLE_SIZE = Math.min(Math.floor((SCREEN_W - 80) / 5), 56);
 const CARD_SIZE   = (SCREEN_W - 48) / 2;
-const CARD_H      = Math.round(CARD_SIZE * 1.4);
+const CARD_H      = Math.min(Math.round(CARD_SIZE * 1.4), 280);   // 넓은 화면에서 지나치게 길어지지 않게
 
 type PmrPhase     = 'idle' | 'tense' | 'relax';
 type ActiveScreen = 'dashboard' | 'pmr' | 'grounding' | 'relaxation-hub' | 'audio-hub';
@@ -615,7 +617,7 @@ export default function ToolsScreen() {
 
   // ── Breathing Modal ───────────────────────────────────────────────────────
   const renderBreathingModal = () => (
-    <Modal
+    <AppModal
       visible={bs.modalVisible}
       animationType="fade"
       statusBarTranslucent
@@ -721,7 +723,7 @@ export default function ToolsScreen() {
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 
   // ── Relaxation Hub — 신체 안정화 3가지 기법 목록 ────────────────────────────
@@ -1018,14 +1020,14 @@ const bm = StyleSheet.create({
   videoWrapper: {
     position: 'absolute',
     top: 0, left: 0,
-    width: SCREEN_W, height: SCREEN_H,
+    width: '100%', height: '100%',
     overflow: 'hidden',
     zIndex: -1,
   },
   video: {
     position: 'absolute',
     top: 0, left: 0,
-    width: SCREEN_W, height: SCREEN_H,
+    width: '100%', height: '100%',
   },
   topGradient: {
     position: 'absolute',

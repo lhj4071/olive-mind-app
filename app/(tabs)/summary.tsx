@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   Dimensions,
 } from 'react-native';
+import { contentWidth } from '../../src/styles/layout';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -17,7 +18,7 @@ import { DB } from '../../src/constants/drugs';
 import { C } from '../../src/styles/theme';
 import { FadeInView } from '../../src/components/DS';
 
-const { width: SCREEN_W } = Dimensions.get('window');
+const SCREEN_W = contentWidth();   // 본문 열 폭
 
 const SLIDER_META = [
   { key: 'mood',         emoji: '😊', label: '기분',   color: C.olive  },

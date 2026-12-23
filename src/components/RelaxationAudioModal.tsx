@@ -11,13 +11,15 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import AppModal from './AppModal';
+import { contentWidth } from '../styles/layout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '../lib/supabase';
 import { C } from '../styles/theme';
 
 const STORAGE_BASE_URL =
   'https://pmdwqeknvcesjeaglnma.supabase.co/storage/v1/object/public/relaxation-audio/';
-const SCREEN_W   = Dimensions.get('window').width;
+const SCREEN_W   = contentWidth();   // 본문 열 폭
 const PROGRESS_W = SCREEN_W - 64;
 const VOL_W      = SCREEN_W - 96;
 
@@ -265,7 +267,7 @@ export default function RelaxationAudioModal({ tool, visible, onClose }: Props) 
   if (!tool) return null;
 
   return (
-    <Modal
+    <AppModal
       visible={visible}
       animationType="slide"
       statusBarTranslucent
@@ -382,7 +384,7 @@ export default function RelaxationAudioModal({ tool, visible, onClose }: Props) 
           </TouchableOpacity>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

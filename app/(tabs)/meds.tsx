@@ -12,6 +12,8 @@ import {
   Platform,
   Dimensions,
 } from 'react-native';
+import AppModal from '../../src/components/AppModal';
+import { contentWidth } from '../../src/styles/layout';
 import { showAlert } from '../../src/lib/alert';
 import { ScrollView as GHScrollView } from 'react-native-gesture-handler';
 import { LineChart } from 'react-native-chart-kit';
@@ -653,7 +655,7 @@ export default function MedsScreen() {
 
   // ── 탭2: 복용 추이 ────────────────────────────────────────────────────────
   const renderTabChart = () => {
-    const screenWidth = Dimensions.get('window').width;
+    const screenWidth = contentWidth();
     const chartWidth  = screenWidth - 32;
     const medsWithDose = meds.filter(m => m.doseVal !== null);
     const rawLabels = medsWithDose.map(m => shortDate(m.startDate));
@@ -907,7 +909,7 @@ export default function MedsScreen() {
       </FadeInView>
 
       {/* ── 처방 추가 모달 — 단일 Modal, modalStep으로 내부 전환 ──────────── */}
-      <Modal visible={addModalVisible} transparent animationType="slide" onRequestClose={() => setAddModalVisible(false)}>
+      <AppModal visible={addModalVisible} transparent animationType="slide" onRequestClose={() => setAddModalVisible(false)}>
         <View style={styles.modalOverlay}>
           <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={() => setAddModalVisible(false)} />
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalKAV}>
@@ -1087,10 +1089,10 @@ export default function MedsScreen() {
             </View>
           </KeyboardAvoidingView>
         </View>
-      </Modal>
+      </AppModal>
 
       {/* ── 복용 중단 모달 ─────────────────────────────────────────────────── */}
-      <Modal visible={stopModalVisible} transparent animationType="slide" onRequestClose={() => setStopModalVisible(false)}>
+      <AppModal visible={stopModalVisible} transparent animationType="slide" onRequestClose={() => setStopModalVisible(false)}>
         <View style={styles.modalOverlay}>
           <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={() => setStopModalVisible(false)} />
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalKAV}>
@@ -1118,10 +1120,10 @@ export default function MedsScreen() {
             </View>
           </KeyboardAvoidingView>
         </View>
-      </Modal>
+      </AppModal>
 
       {/* ── 약물 찾기 모달 ─────────────────────────────────────────────────── */}
-      <Modal
+      <AppModal
         visible={showDrugIdentifier}
         animationType="slide"
         presentationStyle="pageSheet"
@@ -1131,7 +1133,7 @@ export default function MedsScreen() {
           onSelect={handleDrugIdentifierSelect}
           onClose={() => setShowDrugIdentifier(false)}
         />
-      </Modal>
+      </AppModal>
 
       {/* ── 부작용 기록 모달 ────────────────────────────────────────────────── */}
       {sideEffectMed !== null && (() => {
@@ -1148,7 +1150,7 @@ export default function MedsScreen() {
       })()}
 
       {/* ── 알림 설정 모달 ─────────────────────────────────────────────────── */}
-      <Modal visible={alarmModalVisible} transparent animationType="slide" onRequestClose={() => setAlarmModalVisible(false)}>
+      <AppModal visible={alarmModalVisible} transparent animationType="slide" onRequestClose={() => setAlarmModalVisible(false)}>
         <View style={styles.modalOverlay}>
           <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={() => setAlarmModalVisible(false)} />
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalKAV}>
@@ -1211,7 +1213,7 @@ export default function MedsScreen() {
             </View>
           </KeyboardAvoidingView>
         </View>
-      </Modal>
+      </AppModal>
     </>
   );
 }

@@ -1,14 +1,32 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  Modal, View, Text, TouchableOpacity, StyleSheet,
+  View, Text, TouchableOpacity, StyleSheet,
   AppState, AppStateStatus,
 } from 'react-native';
+import AppModal from '../../src/components/AppModal';
+import { LAYOUT, centeredColumn, useLayout } from '../../src/styles/layout';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Tabs, router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Home, Pill, Wrench, BookOpen, BarChart2, Moon, Wind } from 'lucide-react-native';
 
 const ACTIVE   = '#637746';   // dawn olive
+
+// 넓은 화면 탭 설정 — 사이드바(왼쪽, 아이콘 옆 글자) + 본문은 가운데 열
+const WIDE_TAB_OPTIONS = {
+  tabBarPosition:      'left',
+  tabBarVariant:       'material',
+  tabBarLabelPosition: 'beside-icon',
+  sceneStyle:          centeredColumn,
+} as const;
+const WIDE_TAB_BAR = {
+  width:            LAYOUT.SIDEBAR_W,
+  minWidth:         LAYOUT.SIDEBAR_W,  // 기본값(Material 360dp)을 덮어씀
+  backgroundColor:  'rgba(255,255,255,0.72)',
+  borderRightColor: '#E7DDCB',
+  borderRightWidth: 0.5,
+  paddingTop:       24,
+} as const;
 const INACTIVE = '#ABA897';   // dawn dim
 
 const SLEEP_BG         = '#1E1A14';
@@ -68,6 +86,9 @@ export default function TabLayout() {
     router.push('/(tabs)/tools');
   };
 
+  // 넓은 화면: 왼쪽 사이드바 + 가운데 본문 열 / 좁은 화면: 하단 탭 (src/styles/layout.ts)
+  const { isWide } = useLayout();
+
   return (
     <>
       <Tabs
@@ -75,7 +96,8 @@ export default function TabLayout() {
           headerShown: false,
           tabBarActiveTintColor:   ACTIVE,
           tabBarInactiveTintColor: INACTIVE,
-          tabBarStyle: {
+          ...(isWide ? WIDE_TAB_OPTIONS : null),
+          tabBarStyle: isWide ? WIDE_TAB_BAR : {
             backgroundColor: 'rgba(255,255,255,0.92)',
             borderTopColor:  '#E7DDCB',
             borderTopWidth:  0.5,
@@ -88,7 +110,9 @@ export default function TabLayout() {
             shadowRadius:    12,
             elevation:       16,
           },
-          tabBarLabelStyle: { fontSize: 10, fontWeight: '500', letterSpacing: 0.1 },
+          tabBarLabelStyle: isWide
+            ? { fontSize: 14, fontWeight: '500' }
+            : { fontSize: 10, fontWeight: '500', letterSpacing: 0.1 },
         }}
       >
         <Tabs.Screen name="index"   options={{ title: '홈',    tabBarIcon: ({ color, size }) => <Home      size={size} color={color} /> }} />
@@ -101,7 +125,7 @@ export default function TabLayout() {
         <Tabs.Screen name="two"     options={{ href: null }} />
       </Tabs>
 
-      <Modal
+      <AppModal
         visible={showBarrier && !dismissed}
         animationType="fade"
         transparent={false}
@@ -126,7 +150,7 @@ export default function TabLayout() {
             <Text style={bs.bypassText}>도구함 열기 (4-6 호흡법)</Text>
           </TouchableOpacity>
         </SafeAreaView>
-      </Modal>
+      </AppModal>
     </>
   );
 }

@@ -28,6 +28,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import AppModal from './AppModal';
 import { showAlert } from '../lib/alert';
 import Animated, {
   FadeIn,
@@ -348,7 +349,7 @@ export default function SideEffectInput({
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <Modal
+    <AppModal
       visible={visible}
       animationType="slide"
       transparent={false}
@@ -463,7 +464,7 @@ export default function SideEffectInput({
         </KeyboardAvoidingView>
 
       </SafeAreaView>
-    </Modal>
+    </AppModal>
   );
 }
 
