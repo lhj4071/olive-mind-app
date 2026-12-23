@@ -174,6 +174,51 @@ async function getUid(): Promise<string | null> {
   return session?.user.id ?? null;
 }
 
+// 로그인돼 있으면 fn(uid) 를 실행 (기다리지 않음, 실패해도 화면은 계속).
+// 화면에서 기기(SQLite)에 쓴 직후 서버로도 보낼 때 쓴다.
+export function whenSignedIn(fn: (uid: string) => Promise<void>): void {
+  getUid()
+    .then(uid => { if (uid) return fn(uid); })
+    .catch(err => console.warn('[sync] whenSignedIn:', err));
+}
+
+// ── pushRoutineItem ──────────────────────────────────────────────────────────
+//
+// 기기의 RoutineItems 한 줄을 서버 routine_items 로 보냄.
+// supabase_id 가 있으면 그 줄을 고치고, 없으면 새로 넣은 뒤 받은 UUID 를 기기에 적어둠
+// (pushRoutineLog 가 로컬 id → UUID 로 바꿀 때 이 값을 씀).
+
+export async function pushRoutineItem(uid: string, db: SQLiteDatabase, localId: number): Promise<void> {
+  const row = await db.getFirstAsync<{
+    label: string; emoji: string | null; targetCount: number;
+    orderIndex: number; isActive: number; supabase_id: string | null;
+  }>('SELECT label, emoji, targetCount, orderIndex, isActive, supabase_id FROM RoutineItems WHERE id=?', [localId]);
+  if (!row) return;
+
+  const fields = {
+    label:        row.label,
+    emoji:        row.emoji,
+    target_count: row.targetCount,
+    order_index:  row.orderIndex,
+    is_active:    row.isActive === 1,
+    updated_at:   new Date().toISOString(),
+  };
+
+  if (row.supabase_id) {
+    const { error } = await supabase.from('routine_items').update(fields).eq('id', row.supabase_id);
+    if (error) console.warn('[sync] pushRoutineItem(update):', error.message);
+    return;
+  }
+
+  const { data, error } = await supabase
+    .from('routine_items')
+    .insert({ user_id: uid, ...fields })
+    .select('id')
+    .single();
+  if (error || !data) { console.warn('[sync] pushRoutineItem(insert):', error?.message); return; }
+  await db.runAsync('UPDATE RoutineItems SET supabase_id=? WHERE id=?', [data.id, localId]);
+}
+
 // ── Pull: Supabase → SQLite ───────────────────────────────────────────────────
 //
 // 로그인(SIGNED_IN) 또는 앱 재시작(INITIAL_SESSION) 시 _layout.tsx에서 1회 호출.

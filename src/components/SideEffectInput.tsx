@@ -18,7 +18,6 @@ import {
 } from 'lucide-react-native';
 import React, { useCallback, useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -29,6 +28,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { showAlert } from '../lib/alert';
 import Animated, {
   FadeIn,
   FadeOut,
@@ -307,7 +307,7 @@ export default function SideEffectInput({
   // ── 저장 ─────────────────────────────────────────────────────────────────
   const handleSave = useCallback(async () => {
     if (selectedCount === 0) {
-      Alert.alert('선택 필요', '경험하신 증상을 하나 이상 선택해 주세요.');
+      showAlert('선택 필요', '경험하신 증상을 하나 이상 선택해 주세요.');
       return;
     }
     setSaving(true);
@@ -340,7 +340,7 @@ export default function SideEffectInput({
         pushSideEffectLogs(uid, dateKey, medId, db).catch(() => {});
       }
     } catch {
-      Alert.alert('저장 오류', '기록 중 문제가 발생했습니다. 다시 시도해 주세요.');
+      showAlert('저장 오류', '기록 중 문제가 발생했습니다. 다시 시도해 주세요.');
     } finally {
       setSaving(false);
     }

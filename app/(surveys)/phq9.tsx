@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Alert, Animated, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View,
+  Animated, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View,
 } from 'react-native';
+import { showAlert } from '../../src/lib/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -82,7 +83,7 @@ export default function PHQ9() {
     saveTestResult('PHQ9', total, answers).catch(() => {});
 
     if ((answers.q9 ?? 0) > 0) {
-      setTimeout(() => Alert.alert(
+      setTimeout(() => showAlert(
         '⚠️ 중요 안내',
         '자신을 해칠 생각이 있으신 것 같아요.\n즉시 전문가의 도움을 받으세요.\n\n☎ 정신건강 위기상담 전화: 109',
         [{ text: '확인' }]

@@ -6,13 +6,13 @@ import {
   StyleSheet,
   TouchableOpacity,
   Pressable,
-  Alert,
   Modal,
   TextInput,
   KeyboardAvoidingView,
   Platform,
   Dimensions,
 } from 'react-native';
+import { showAlert } from '../../src/lib/alert';
 import { ScrollView as GHScrollView } from 'react-native-gesture-handler';
 import { LineChart } from 'react-native-chart-kit';
 import { Pill, Bell, Plus, StopCircle, ChevronDown, ChevronUp, ChevronLeft, Trash2 } from 'lucide-react-native';
@@ -256,7 +256,7 @@ export default function MedsScreen() {
   };
 
   const handleSavePrescription = async () => {
-    if (!selectedDrug) { Alert.alert('알림', '약물이 선택되지 않았어요.'); return; }
+    if (!selectedDrug) { showAlert('알림', '약물이 선택되지 않았어요.'); return; }
     const perPillMg = parseFloat(doseValInput);
     const pills = Math.max(1, parseInt(pillCountInput, 10) || 1);
     const hasDose = doseValInput.trim() !== '' && !isNaN(perPillMg) && perPillMg > 0;
@@ -293,7 +293,7 @@ export default function MedsScreen() {
     };
 
     if (doseVal !== null && selectedDrug.maxDose && doseVal > selectedDrug.maxDose * 2) {
-      Alert.alert(
+      showAlert(
         '용량 확인',
         `일일 총 용량(${doseVal}mg)이 최고 권장량(${selectedDrug.maxDose}mg)의 2배를 초과해요.\n이대로 저장할까요?`,
         [
@@ -348,7 +348,7 @@ export default function MedsScreen() {
       }
     } catch (e) {
       console.error('[handleSaveStop] 오류:', e);
-      Alert.alert('오류', '중단 처리 중 오류가 발생했어요. 다시 시도해주세요.');
+      showAlert('오류', '중단 처리 중 오류가 발생했어요. 다시 시도해주세요.');
     }
   };
 
@@ -369,7 +369,7 @@ export default function MedsScreen() {
       }
     } catch (e) {
       const errorMsg = e instanceof Error ? e.message : String(e);
-      Alert.alert('오류', `삭제 중 문제가 발생했어요.\n${errorMsg}`);
+      showAlert('오류', `삭제 중 문제가 발생했어요.\n${errorMsg}`);
     }
   };
 
@@ -391,9 +391,9 @@ export default function MedsScreen() {
 
   const handleSaveAlarm = async () => {
     const trimmed = alarmTimeInput.trim();
-    if (!/^\d{2}:\d{2}$/.test(trimmed)) { Alert.alert('오류', '시간 형식이 올바르지 않아요. (예: 08:30)'); return; }
+    if (!/^\d{2}:\d{2}$/.test(trimmed)) { showAlert('오류', '시간 형식이 올바르지 않아요. (예: 08:30)'); return; }
     const [h, m] = trimmed.split(':').map(Number);
-    if (h < 0 || h > 23 || m < 0 || m > 59) { Alert.alert('오류', '올바른 시간을 입력해주세요.'); return; }
+    if (h < 0 || h > 23 || m < 0 || m > 59) { showAlert('오류', '올바른 시간을 입력해주세요.'); return; }
     const drug     = DB.find(x => x.id === alarmDrugId);
     const existing = notifSettings.find(n => n.targetId === alarmDrugId);
     if (existing) {
@@ -428,7 +428,7 @@ export default function MedsScreen() {
 
   const handleDeleteAlarm = (notif: NotifSetting) => {
     const drug = DB.find(x => x.id === notif.targetId);
-    Alert.alert(
+    showAlert(
       '알림 삭제',
       `${drug?.name ?? notif.targetId} 알림을 삭제할까요?`,
       [

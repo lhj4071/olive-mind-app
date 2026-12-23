@@ -96,6 +96,9 @@ export default function TabLayout() {
         <Tabs.Screen name="tools"   options={{ title: '도구함', tabBarIcon: ({ color, size }) => <Wrench   size={size} color={color} /> }} />
         <Tabs.Screen name="edu"     options={{ title: '교육',  tabBarIcon: ({ color, size }) => <BookOpen  size={size} color={color} /> }} />
         <Tabs.Screen name="summary" options={{ title: '요약',  tabBarIcon: ({ color, size }) => <BarChart2 size={size} color={color} /> }} />
+        {/* 탭 바에 보이지 않는 화면 — 등록하지 않으면 Expo Router 가 탭을 자동으로 만들어 붙임 */}
+        <Tabs.Screen name="history" options={{ href: null }} />
+        <Tabs.Screen name="two"     options={{ href: null }} />
       </Tabs>
 
       <Modal

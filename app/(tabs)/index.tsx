@@ -6,7 +6,6 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { CheckCircle, ChevronLeft, ChevronRight, Circle, ClipboardList, Leaf, Moon, Search, Settings, Wind, X } from 'lucide-react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Alert,
   Animated as RNAnimated,
   Dimensions,
   KeyboardAvoidingView,
@@ -18,6 +17,7 @@ import {
   TextInput, TouchableOpacity,
   View,
 } from 'react-native';
+import { showAlert } from '../../src/lib/alert';
 import { LineChart } from 'react-native-chart-kit';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -37,7 +37,11 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { C as _C } from '../../src/styles/theme';
 import { FadeInView } from '../../src/components/DS';
 import { refreshWidget } from '../../src/widget/widgetData';
-import { fetchLatestGoalSession } from '../../src/lib/syncService';
+import {
+  fetchLatestGoalSession, whenSignedIn, pushMoodLog, pushRoutineItem, pushRoutineLog,
+  pushUserStats, pushSleepSettings,
+} from '../../src/lib/syncService';
+import { saveTestResult } from '../../src/lib/supabase';
 import { GOALS, ROUTINE_MAP, type Domain } from '../../src/constants/goalData';
 
 // ── Layout constants ──────────────────────────────────────────────────────────
@@ -636,9 +640,13 @@ export default function HomeScreen() {
       );
       setHarvestedCount(prev => prev + 1);
       refreshWidget(db).catch(() => {});
-      Alert.alert('수확 완료! 🫒', '올리브를 수확했습니다!\n오늘도 자신을 잘 돌봐주었어요.');
+      whenSignedIn(async uid => {
+        const row = await db.getFirstAsync<{ value: number }>("SELECT value FROM UserStats WHERE key='harvestedOlives'");
+        if (row) await pushUserStats(uid, row.value);
+      });
+      showAlert('수확 완료! 🫒', '올리브를 수확했습니다!\n오늘도 자신을 잘 돌봐주었어요.');
     } catch {
-      Alert.alert('오류', '수확 중 문제가 발생했습니다.');
+      showAlert('오류', '수확 중 문제가 발생했습니다.');
     }
   }, [carePoints, harvestedCount, daysSinceLastLog, db]);
 
@@ -683,16 +691,18 @@ export default function HomeScreen() {
       [localDateKey(), JSON.stringify(obj)]
     );
     refreshWidget(db).catch(() => {});
+    whenSignedIn(uid => pushRoutineLog(uid, localDateKey(), JSON.stringify(obj), db));
   }, [routineItems, routineCounts, db]);
 
   const addRoutineItem = useCallback(async () => {
     const label = newRoutineLabel.trim();
-    if (!label) { Alert.alert('입력 오류', '루틴 이름을 입력해 주세요.'); return; }
+    if (!label) { showAlert('입력 오류', '루틴 이름을 입력해 주세요.'); return; }
     const maxOrder = routineItems.length > 0 ? Math.max(...routineItems.map(r => r.orderIndex)) : -1;
-    await db.runAsync(
+    const r = await db.runAsync(
       'INSERT INTO RoutineItems (label, emoji, targetCount, orderIndex, isActive) VALUES (?, ?, ?, ?, 1)',
       [label, newRoutineEmoji || null, newRoutineTarget, maxOrder + 1]
     );
+    whenSignedIn(uid => pushRoutineItem(uid, db, r.lastInsertRowId));
     setNewRoutineLabel('');
     setNewRoutineEmoji('');
     setNewRoutineTarget(1);
@@ -701,21 +711,23 @@ export default function HomeScreen() {
 
   const deleteRoutineItem = useCallback(async (id: number) => {
     await db.runAsync('UPDATE RoutineItems SET isActive = 0 WHERE id = ?', [id]);
+    whenSignedIn(uid => pushRoutineItem(uid, db, id));
     await loadRoutineItems();
   }, [db, loadRoutineItems]);
 
   const addPresetRoutine = useCallback(async (preset: RoutinePreset) => {
     if (routineItems.some(r => r.label === preset.label)) return;
     const maxOrder = routineItems.length > 0 ? Math.max(...routineItems.map(r => r.orderIndex)) : -1;
-    await db.runAsync(
+    const r = await db.runAsync(
       'INSERT INTO RoutineItems (label, emoji, targetCount, orderIndex, isActive) VALUES (?, ?, ?, ?, 1)',
       [preset.label, preset.emoji, preset.targetCount, maxOrder + 1]
     );
+    whenSignedIn(uid => pushRoutineItem(uid, db, r.lastInsertRowId));
     await loadRoutineItems();
   }, [routineItems, db, loadRoutineItems]);
 
   const handleSave = async () => {
-    if (emotions.size === 0) { Alert.alert('감정 선택 필요', '감정 태그를 하나 이상 선택해 주세요.'); return; }
+    if (emotions.size === 0) { showAlert('감정 선택 필요', '감정 태그를 하나 이상 선택해 주세요.'); return; }
     const scoreJson = JSON.stringify(sliders);
     const tagsJson  = JSON.stringify([...emotions]);
     if (todayLogId !== null) {
@@ -725,14 +737,16 @@ export default function HomeScreen() {
       setTodayLogId(r.lastInsertRowId);
     }
     refreshWidget(db).catch(() => {});
-    Alert.alert('저장 완료', '오늘의 기록이 안전하게 저장되었습니다.');
+    const date = localDateKey();
+    whenSignedIn(uid => pushMoodLog(uid, { date, score: scoreJson, tags: tagsJson, memo: note }));
+    showAlert('저장 완료', '오늘의 기록이 안전하게 저장되었습니다.');
   };
 
   // ── Sleep settings handler ────────────────────────────────────────────────
   const saveSleepSettings = async () => {
     const timeRe = /^([01]\d|2[0-3]):([0-5]\d)$/;
     if (!timeRe.test(sleepBedInput) || !timeRe.test(sleepWakeInput)) {
-      Alert.alert('형식 오류', '시간은 HH:MM 형식으로 입력해 주세요.\n예: 23:00, 06:30');
+      showAlert('형식 오류', '시간은 HH:MM 형식으로 입력해 주세요.\n예: 23:00, 06:30');
       return;
     }
 
@@ -776,11 +790,14 @@ export default function HomeScreen() {
       );
     }
 
+    const bed = sleepBedInput, wake = sleepWakeInput;
+    whenSignedIn(uid => pushSleepSettings(uid, bed, wake, true));
+
     setSleepBed(sleepBedInput);
     setSleepWake(sleepWakeInput);
     setSleepActive(true);
     setSleepSettingsModal(false);
-    Alert.alert('저장 완료', `매일 ${notifTime}에 취침 준비 알림이 울립니다. 🌙`);
+    showAlert('저장 완료', `매일 ${notifTime}에 취침 준비 알림이 울립니다. 🌙`);
   };
 
   // ── Assessment handlers ───────────────────────────────────────────────────
@@ -820,10 +837,12 @@ export default function HomeScreen() {
         [dateKey, type, score, JSON.stringify(finalAnswers)]
       );
     } catch { /* ignore duplicate */ }
+    // 검사 화면(phq9.tsx 등)과 같은 모양 { q1: 0, q2: 1, … } 으로 저장
+    saveTestResult(type, score, Object.fromEntries(finalAnswers.map((v, i) => [`q${i + 1}`, v]))).catch(() => {});
 
     // PHQ-9 Q9 (자해 사고) 경고
     if (type === 'PHQ9' && finalAnswers[8] > 0) {
-      setTimeout(() => Alert.alert(
+      setTimeout(() => showAlert(
         '⚠️ 중요 안내',
         '자신을 해칠 생각이 있으신 것 같아요.\n즉시 전문가의 도움을 받으세요.\n\n☎ 정신건강 위기상담 전화: 109',
         [{ text: '확인' }]

@@ -21,7 +21,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import RelaxationAudioModal, { type RelaxationTool } from '../../src/components/RelaxationAudioModal';
 import { supabase } from '../../src/lib/supabase';
 import {
-  Alert,
   Dimensions,
   Modal,
   ScrollView,
@@ -30,6 +29,7 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
+import { showAlert } from '../../src/lib/alert';
 import Animated, {
   Easing,
   FadeIn,
@@ -600,7 +600,7 @@ export default function ToolsScreen() {
         >
           <TouchableOpacity
             style={dc.sosBtn}
-            onPress={() => Alert.alert('긴급 도움 요청', '정신건강 위기상담: 109\n긴급 구조: 119')}
+            onPress={() => showAlert('긴급 도움 요청', '정신건강 위기상담: 109\n긴급 구조: 119')}
             activeOpacity={0.85}
           >
             <Phone size={14} color={C.danger} />
