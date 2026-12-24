@@ -1,0 +1,14 @@
+diff --git a/node_modules/react-native-chart-kit/dist/line-chart/LineChart.js b/node_modules/react-native-chart-kit/dist/line-chart/LineChart.js
+index 260e10a..62613c0 100644
+--- a/node_modules/react-native-chart-kit/dist/line-chart/LineChart.js
++++ b/node_modules/react-native-chart-kit/dist/line-chart/LineChart.js
+@@ -104,7 +104,8 @@ var LineChart = /** @class */ (function (_super) {
+                             getColor: function (opacity) { return _this.getColor(dataset, opacity); }
+                         });
+                     };
+-                    var pressProps = { onPressIn: onPressIn, onClick: onPressIn };
++                    // olive-mind 패치: 점 누르기를 안 쓸 때는 누르기 속성을 붙이지 않음 (웹에서 react-native-svg 가 모르는 속성 오류를 냄)
++                    var pressProps = onDataPointClick ? { onPressIn: onPressIn, onClick: onPressIn } : {};
+                     output.push(<Circle key={"dot-".concat(datasetIndex, "-").concat(i)} cx={cx} cy={cy} fill={typeof getDotColor === "function"
+                             ? getDotColor(x, i)
+                             : _this.getColor(dataset, 0.9)} {...pressProps} {..._this.getPropsForDots(x, i)}/>, <Circle key={"dot-touch-".concat(datasetIndex, "-").concat(i)} cx={cx} cy={cy} r="14" fill="#fff" fillOpacity={0} {...pressProps}/>, <React.Fragment key={"dot-content-".concat(datasetIndex, "-").concat(i)}>
