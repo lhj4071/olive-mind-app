@@ -1,8 +1,8 @@
 { "profile": "prof-register", "width": 430, "height": 1200, "steps": [
   {"go": "http://localhost:8082/"}, {"wait": 25000},
   {"clickNth": ["회원가입", 0]}, {"wait": 1500},
-  {"type": ["예: john_doe","claude_test2"]}, {"type": ["비밀번호","Probe_test2_99"]},
-  {"type": ["비밀번호 재입력","Probe_test2_99"]}, {"type": ["승인 코드","nope123"]},
+  {"type": ["예: john_doe","claude_test2"]}, {"type": ["비밀번호","<비밀번호>"]},
+  {"type": ["비밀번호 재입력","<비밀번호>"]}, {"type": ["승인 코드","nope123"]},
   {"click": "가입 신청"}, {"wait": 5000},
   {"eval": "(document.body.innerText.match(/올바르지 않은 승인 코드입니다|회원가입이 완료되었습니다[^\\n]*|승인 코드를 확인하지 못했습니다|가입 실패[^\\n]*|이미 사용 중인 아이디입니다/)||['(none)'])[0]"},
   {"shot": "register-wrong-code.png"},
