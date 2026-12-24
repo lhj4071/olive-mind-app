@@ -735,15 +735,60 @@ export async function pushSideEffectLogs(
   if (error) console.warn('[sync] pushSideEffectLogs:', error.message);
 }
 
+// ── 목표 설정 루틴 → 기기 + 서버 ─────────────────────────────────────────────
+//
+// 치료 목표 마법사에서 고른 루틴을 기기 RoutineItems 에 바로 넣는다(홈에 곧장 보이도록).
+// 같은 이름의 루틴이 이미 있으면 새로 만들지 않고 켜기만 한다.
+// 돌려주는 값: 새로 넣었거나 다시 켠 로컬 id (서버 전송용).
+
+export async function addGoalRoutinesLocally(
+  db: SQLiteDatabase,
+  selectedRoutines: SelectedRoutineEntry[],
+): Promise<number[]> {
+  const local = await db.getAllAsync<{ id: number; label: string; isActive: number; orderIndex: number }>(
+    'SELECT id, label, isActive, orderIndex FROM RoutineItems',
+  );
+  const byLabel = new Map(local.map(r => [r.label, r]));
+  let nextOrder = local.reduce((m, r) => Math.max(m, r.orderIndex), -1) + 1;
+  const touched: number[] = [];
+
+  for (const entry of selectedRoutines) {
+    const item = (ROUTINES[entry.stateId] ?? []).find(r => r.id === entry.routineId);
+    if (!item) continue;
+    // 완성 문장이 루틴 이름 — useGoalSummary 의 목표 배지도 같은 방식으로 맞춘다
+    const { text: label } = renderTemplate(item.template, item.blanks, entry.filledBlanks);
+
+    const existing = byLabel.get(label);
+    if (existing) {
+      if (existing.isActive !== 1) {
+        await db.runAsync('UPDATE RoutineItems SET isActive = 1 WHERE id = ?', [existing.id]);
+        existing.isActive = 1;
+        touched.push(existing.id);
+      }
+      continue;
+    }
+    const r = await db.runAsync(
+      'INSERT INTO RoutineItems (label, emoji, targetCount, orderIndex, isActive) VALUES (?, ?, 1, ?, 1)',
+      [label, item.emoji ?? null, nextOrder],
+    );
+    byLabel.set(label, { id: r.lastInsertRowId, label, isActive: 1, orderIndex: nextOrder });
+    nextOrder++;
+    touched.push(r.lastInsertRowId);
+  }
+  return touched;
+}
+
 // ── pushGoalSession ──────────────────────────────────────────────────────────
 //
-// 치료 목표 마법사 완료 시 호출.
-// ① 선택 루틴 → routine_items upsert (완성 문장 label 기준 중복 방지)
-// ② 목표 세션 JSON → test_results (test_type='treatment_goals') insert
+// 치료 목표 마법사 완료 시 호출 (로그인 상태).
+// ① 서버 루틴을 먼저 기기와 이름으로 연결(_pullRoutineItems) → 서버에 같은 루틴이 있으면 중복 생성 안 함
+// ② 고른 루틴을 기기에 넣고(addGoalRoutinesLocally), 바뀐 것만 서버로(pushRoutineItem)
+// ③ 목표 세션 JSON → test_results (test_type='treatment_goals') insert
 //    result_summary에는 template id + filledBlanks만 저장 (완성 문장 X)
 
 export async function pushGoalSession(
   uid: string,
+  db: SQLiteDatabase,
   session: {
     selectedDomains: string[];
     selectedStates: Record<string, string[]>;
@@ -752,45 +797,11 @@ export async function pushGoalSession(
     selectedRoutines: SelectedRoutineEntry[];
   },
 ): Promise<void> {
-  // ① 기존 routine_items label 목록 조회
-  const { data: existing } = await supabase
-    .from('routine_items')
-    .select('label')
-    .eq('user_id', uid);
+  await _pullRoutineItems(db, uid).catch(() => {});
+  const touched = await addGoalRoutinesLocally(db, session.selectedRoutines);
+  for (const id of touched) await pushRoutineItem(uid, db, id);
 
-  const existingLabels = new Set((existing ?? []).map((r: { label: string }) => r.label));
-  let orderBase = (existing ?? []).length;
-
-  const newRows: Array<{
-    user_id: string; label: string; emoji: string | null;
-    target_count: number; order_index: number; is_active: boolean;
-  }> = [];
-
-  for (const entry of session.selectedRoutines) {
-    const pool   = ROUTINES[entry.stateId] ?? [];
-    const item   = pool.find(r => r.id === entry.routineId);
-    if (!item) continue;
-
-    const { text: label } = renderTemplate(item.template, item.blanks, entry.filledBlanks);
-    if (existingLabels.has(label)) continue;
-
-    newRows.push({
-      user_id:      uid,
-      label,
-      emoji:        item.emoji ?? null,
-      target_count: 1,
-      order_index:  orderBase++,
-      is_active:    true,
-    });
-    existingLabels.add(label); // 동일 세션 내 중복 방지
-  }
-
-  if (newRows.length > 0) {
-    const { error: rErr } = await supabase.from('routine_items').insert(newRows);
-    if (rErr) console.warn('[sync] pushGoalSession routine_items:', rErr.message);
-  }
-
-  // ② 목표 세션 저장 (template id + filledBlanks만 저장)
+  // ③ 목표 세션 저장 (template id + filledBlanks만 저장)
   const { error } = await supabase.from('test_results').insert({
     user_id:        uid,
     test_type:      'treatment_goals',

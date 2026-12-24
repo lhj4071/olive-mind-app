@@ -30,7 +30,8 @@ import {
 import { useGoalStore, getGoalLadder, getRecommendedRoutines } from '../store/useGoalStore';
 import { renderTemplate } from '../utils/templateUtils';
 import { supabase } from '../lib/supabase';
-import { pushGoalSession } from '../lib/syncService';
+import { useSQLiteContext } from 'expo-sqlite';
+import { addGoalRoutinesLocally, pushGoalSession } from '../lib/syncService';
 
 // ── Domain metadata ───────────────────────────────────────────────────────────
 
@@ -74,6 +75,7 @@ const findRoutineStateId = (routineId: string): string => {
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export default function GoalSettingScreen() {
+  const db = useSQLiteContext();
   const {
     selectedDomains, selectedStates, selectedGoals, selectedRoutines,
     toggleDomain, toggleState, toggleGoal, patchGoalFilledBlanks,
@@ -226,23 +228,30 @@ export default function GoalSettingScreen() {
   const setCustom = (id: string, text: string) =>
     setCustomInputs(prev => ({ ...prev, [id]: text }));
 
+  // 완료: 고른 루틴을 기기에 바로 넣고(홈에 곧장 보임), 로그인 상태면 서버에도 저장
   const handleComplete = useCallback(async () => {
+    let addedLocally = false;
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (session) {
-        await pushGoalSession(session.user.id, {
+        await pushGoalSession(session.user.id, db, {
           selectedDomains,
           selectedStates: selectedStates as Record<string, string[]>,
           selectedGoals,
           goalPriority:   [],
           selectedRoutines,
         });
+        addedLocally = true;
       }
     } catch (e) {
       console.warn('[GoalSetting] sync failed:', e);
     }
+    // 로그인 안 됨·서버 오류여도 기기에는 넣는다 (이름이 같으면 중복 안 됨)
+    if (!addedLocally) {
+      await addGoalRoutinesLocally(db, selectedRoutines).catch(e => console.warn('[GoalSetting] local add failed:', e));
+    }
     router.back();
-  }, [selectedDomains, selectedStates, selectedGoals, selectedRoutines]);
+  }, [db, selectedDomains, selectedStates, selectedGoals, selectedRoutines]);
 
   // ── Step 1: 영역 선택 ─────────────────────────────────────────────────────
 
