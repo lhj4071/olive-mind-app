@@ -1,5 +1,6 @@
-import { useEffect, useMemo } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import type { SQLiteDatabase } from 'expo-sqlite';
 import { LinearGradient } from 'expo-linear-gradient';
 import { DefaultTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -14,6 +15,8 @@ import { useAuthStore } from '../src/store/useAuthStore';
 import { useAppStore } from '../src/store/useAppStore';
 import { pullFromSupabase } from '../src/lib/syncService';
 import { centeredColumn } from '../src/styles/layout';
+import { markDbOpened, reopenApp, tryRecoverDbOpen } from '../src/lib/dbRecovery';
+import { C } from '../src/styles/theme';
 
 if (Platform.OS === 'android') {
   registerWidgetTaskHandler(widgetTaskHandler);
@@ -93,7 +96,44 @@ function InnerLayout() {
 // 내비게이션 배경을 투명하게 — 화면 뒤의 크림색 그라데이션이 넓은 화면 양옆까지 보이도록
 const NAV_THEME = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: 'transparent' } };
 
+// 저장소 준비 — 표(테이블) 만들기가 끝나면 복구 횟수를 지운다. (SQLiteProvider 가 같은 함수로 여기도록 모듈 수준)
+async function onDatabaseInit(db: SQLiteDatabase): Promise<void> {
+  await initializeDatabase(db);
+  markDbOpened();
+}
+// 시간 제한(몇 초 안에 못 열면 새로고침)은 두지 않는다 — 느리게 열리는 중에 새로고침하면
+// 기록 도중 끊기는 셈이라 오히려 이 문제를 일으킨다(2026-12 시험에서 확인).
+
+// 저장소를 끝내 열지 못했을 때 — 빈 화면 대신 안내
+function DbErrorScreen() {
+  return (
+    <View style={s.dbError}>
+      <Text style={s.dbErrorTitle}>기록 저장소를 열지 못했어요</Text>
+      <Text style={s.dbErrorDesc}>
+        {Platform.OS === 'web'
+          ? '브라우저가 갑자기 꺼진 뒤에 가끔 생기는 일이에요.\n브라우저 창을 모두 닫았다가 다시 열어 주세요.\n저장된 기록은 지워지지 않아요.'
+          : '앱을 완전히 종료한 뒤 다시 열어 주세요.'}
+      </Text>
+      {Platform.OS === 'web' && (
+        <TouchableOpacity style={s.dbErrorBtn} onPress={reopenApp} activeOpacity={0.85}>
+          <Text style={s.dbErrorBtnText}>다시 열기</Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+}
+
 export default function RootLayout() {
+  // 저장소 열기 실패: 웹은 자동 새로고침으로 복구 시도, 안 되면 안내 화면 (예전엔 오류가 그대로 던져져 빈 화면)
+  const [dbFailed, setDbFailed] = useState(false);
+  const dbErrorHandled = useRef(false);
+  const onDbError = useCallback((error: Error) => {
+    if (dbErrorHandled.current) return;   // 렌더마다 불리므로 한 번만
+    dbErrorHandled.current = true;
+    console.error('[db] 저장소 열기 실패:', error);
+    if (!tryRecoverDbOpen(error)) setTimeout(() => setDbFailed(true), 0);
+  }, []);
+
   const dbDirectory = useMemo(() => {
     if (Platform.OS === 'ios') {
       const shared = Paths.appleSharedContainers['group.com.lhj4071.olivemind'];
@@ -112,15 +152,18 @@ export default function RootLayout() {
         {/* 환경광 블롭 — Calm 앱 수준의 배경 깊이감 */}
         <View style={s.blobTopRight} pointerEvents="none" />
         <View style={s.blobBottomLeft} pointerEvents="none" />
-        <SQLiteProvider
-          databaseName="olive-mind.db"
-          directory={dbDirectory}
-          onInit={initializeDatabase}
-        >
-          <ThemeProvider value={NAV_THEME}>
-            <InnerLayout />
-          </ThemeProvider>
-        </SQLiteProvider>
+        {dbFailed ? <DbErrorScreen /> : (
+          <SQLiteProvider
+            databaseName="olive-mind.db"
+            directory={dbDirectory}
+            onInit={onDatabaseInit}
+            onError={onDbError}
+          >
+            <ThemeProvider value={NAV_THEME}>
+              <InnerLayout />
+            </ThemeProvider>
+          </SQLiteProvider>
+        )}
       </LinearGradient>
     </GestureHandlerRootView>
   );
@@ -129,6 +172,11 @@ export default function RootLayout() {
 const s = StyleSheet.create({
   // overflow hidden: 바깥으로 삐져나온 배경 원(blob)이 웹에서 가로 스크롤(문서 폭 530px)을 만들지 않도록
   root: { flex: 1, overflow: 'hidden' },
+  dbError:        { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
+  dbErrorTitle:   { fontSize: 18, fontWeight: '600', color: C.text, marginBottom: 12, textAlign: 'center' },
+  dbErrorDesc:    { fontSize: 14, color: C.textMuted, lineHeight: 22, textAlign: 'center', marginBottom: 24 },
+  dbErrorBtn:     { backgroundColor: C.olive, borderRadius: 100, paddingVertical: 14, paddingHorizontal: 36 },
+  dbErrorBtnText: { color: C.white, fontSize: 15, fontWeight: '600' },
   blobTopRight: {
     position:        'absolute',
     top:             -140,
