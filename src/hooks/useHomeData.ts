@@ -1,43 +1,32 @@
 // src/hooks/useHomeData.ts
 //
-// index.tsx의 6개 병렬 로드 + 분산된 state를 단일 훅으로 응집.
-// 역할:
-//   - useSQLiteContext()로 db를 가져와 useAppStore 액션에 바인딩
-//   - 마운트 시 store.initialize(db) 호출 (isInitialized guard로 1회 보장)
-//   - 스토어 상태를 선택적으로 구독하여 반환 (전체 상태가 아닌 필요한 slice만)
-//
-// index.tsx 사용 예시:
-//   const {
-//     isLoading, todayMoodLog, routineItems, routineCounts,
-//     carePoints, harvestedCount, daysSinceLastLog,
-//     saveMoodLog, adjustRoutineCount, harvestOlive, ...
-//   } = useHomeData();
+// 홈 화면이 쓰는 데이터·동작을 한곳에 모은 훅.
+//   - 기기 DB(useSQLiteContext)를 useAppStore 동작에 묶어 준다 → 화면은 db 를 모른다.
+//   - 처음 열 때 store.initialize, 다시 화면에 올 때마다 store.refresh
+//     (도구함에서 호흡을 하거나 서버에서 내려받은 기록이 바로 보이도록).
+//   - 서버 저장은 store 안에서 한다(기기에 쓴 것은 서버에도 — docs/플랫폼_원칙.md).
 
 import { useCallback, useEffect } from 'react';
+import { useFocusEffect }          from 'expo-router';
 import { useSQLiteContext }        from 'expo-sqlite';
 import { useAppStore }             from '../store/useAppStore';
-import type { SliderValues, RoutinePreset, AssessType } from '../types/app';
+import { scheduleBedtimeReminder } from '../lib/sleepNotification';
+import type { SliderValues, RoutinePreset } from '../types/app';
 
 export function useHomeData() {
   const db = useSQLiteContext();
 
   // ── 스토어에서 상태 slice 구독 ─────────────────────────────────────────────
-  const isInitialized   = useAppStore(s => s.isInitialized);
-  const isLoading       = useAppStore(s => s.isLoading);
-  const todayMoodLog    = useAppStore(s => s.todayMoodLog);
-  const allMoodLogs     = useAppStore(s => s.allMoodLogs);
-  const routineItems    = useAppStore(s => s.routineItems);
-  const routineCounts   = useAppStore(s => s.routineCounts);
-  const carePoints      = useAppStore(s => s.carePoints);
-  const harvestedCount  = useAppStore(s => s.harvestedCount);
+  const isInitialized    = useAppStore(s => s.isInitialized);
+  const todayMoodLog     = useAppStore(s => s.todayMoodLog);
+  const routineItems     = useAppStore(s => s.routineItems);
+  const routineCounts    = useAppStore(s => s.routineCounts);
+  const carePoints       = useAppStore(s => s.carePoints);
+  const harvestedCount   = useAppStore(s => s.harvestedCount);
   const daysSinceLastLog = useAppStore(s => s.daysSinceLastLog);
-  const sleepBed        = useAppStore(s => s.sleepBed);
-  const sleepWake       = useAppStore(s => s.sleepWake);
-  const sleepActive     = useAppStore(s => s.sleepActive);
-  const phq9Latest      = useAppStore(s => s.phq9Latest);
-  const gad7Latest      = useAppStore(s => s.gad7Latest);
-  const phq9History     = useAppStore(s => s.phq9History);
-  const gad7History     = useAppStore(s => s.gad7History);
+  const sleepBed         = useAppStore(s => s.sleepBed);
+  const sleepWake        = useAppStore(s => s.sleepWake);
+  const sleepActive      = useAppStore(s => s.sleepActive);
 
   // ── 스토어 액션 참조 ──────────────────────────────────────────────────────
   const storeInitialize        = useAppStore(s => s.initialize);
@@ -49,16 +38,15 @@ export function useHomeData() {
   const storeAddPreset         = useAppStore(s => s.addPresetRoutine);
   const storeHarvest           = useAppStore(s => s.harvestOlive);
   const storeSaveSleep         = useAppStore(s => s.saveSleepSettings);
-  const storeSaveAssessment    = useAppStore(s => s.saveAssessment);
-  const storeLoadAssessment    = useAppStore(s => s.loadAssessmentData);
 
-  // ── 초기화: 마운트 시 1회 ─────────────────────────────────────────────────
-  useEffect(() => {
-    void storeInitialize(db);
-  }, [db, storeInitialize]);
+  useEffect(() => { void storeInitialize(db); }, [db, storeInitialize]);
 
-  // ── db 바인딩 액션 (index.tsx에서 db 없이 호출 가능) ──────────────────────
+  // 다른 탭·목표 설정 화면에서 돌아오면 다시 읽기 (첫 진입은 initialize 가 맡음)
+  useFocusEffect(useCallback(() => {
+    if (useAppStore.getState().isInitialized) void storeRefresh(db);
+  }, [db, storeRefresh]));
 
+  // ── db 바인딩 액션 ────────────────────────────────────────────────────────
   const saveMoodLog = useCallback(
     (sliders: SliderValues, emotions: Set<string>, note: string) =>
       storeSaveMoodLog(db, sliders, emotions, note),
@@ -86,47 +74,18 @@ export function useHomeData() {
     [db, storeAddPreset],
   );
 
-  const harvestOlive = useCallback(
-    () => storeHarvest(db),
-    [db, storeHarvest],
-  );
+  const harvestOlive = useCallback(() => storeHarvest(db), [db, storeHarvest]);
 
-  /**
-   * 알림 스케줄링은 호출 측(index.tsx)에서 처리.
-   * 발급된 notifId를 여기로 전달해 DB 저장.
-   */
-  const saveSleepSettings = useCallback(
-    (bedTime: string, wakeTime: string, notifId: string | null) =>
-      storeSaveSleep(db, bedTime, wakeTime, notifId),
-    [db, storeSaveSleep],
-  );
+  /** 수면 시간 저장 + 취침 준비 알림 다시 예약 (웹은 예약하지 않음) */
+  const saveSleepSettings = useCallback(async (bedTime: string, wakeTime: string) => {
+    const row = await db.getFirstAsync<{ notifId: string | null }>('SELECT notifId FROM SleepSettings LIMIT 1');
+    const notifId = await scheduleBedtimeReminder(bedTime, row?.notifId ?? null);
+    await storeSaveSleep(db, bedTime, wakeTime, notifId);
+  }, [db, storeSaveSleep]);
 
-  const saveAssessment = useCallback(
-    (type: AssessType, answers: number[]) =>
-      storeSaveAssessment(db, type, answers),
-    [db, storeSaveAssessment],
-  );
-
-  const loadAssessmentData = useCallback(
-    () => storeLoadAssessment(db),
-    [db, storeLoadAssessment],
-  );
-
-  /** pull-to-refresh 또는 AppState active 재진입 시 호출 */
-  const refresh = useCallback(
-    () => storeRefresh(db),
-    [db, storeRefresh],
-  );
-
-  // ── 반환 ────────────────────────────────────────────────────────────────────
   return {
-    // 로딩 상태
-    isLoading,
     isInitialized,
-
-    // 공유 상태 (스토어 구독 → 다른 탭에서 변경해도 즉시 반영)
     todayMoodLog,
-    allMoodLogs,
     routineItems,
     routineCounts,
     carePoints,
@@ -135,12 +94,7 @@ export function useHomeData() {
     sleepBed,
     sleepWake,
     sleepActive,
-    phq9Latest,
-    gad7Latest,
-    phq9History,
-    gad7History,
 
-    // db 바인딩 액션
     saveMoodLog,
     adjustRoutineCount,
     addRoutineItem,
@@ -148,11 +102,7 @@ export function useHomeData() {
     addPresetRoutine,
     harvestOlive,
     saveSleepSettings,
-    saveAssessment,
-    loadAssessmentData,
-    refresh,
   } as const;
 }
 
-// ── 반환 타입 export (index.tsx에서 타입 추론에 활용 가능) ─────────────────────
 export type HomeData = ReturnType<typeof useHomeData>;

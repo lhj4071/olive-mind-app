@@ -418,16 +418,19 @@ async function _pullSleepSettings(db: SQLiteDatabase, uid: string): Promise<void
 
   if (error || !data) return;
 
+  // 서버 TIME 열은 "23:00:00" 으로 온다 → 기기에는 "23:00" 으로
+  const bed  = String(data.bed_time).slice(0, 5);
+  const wake = String(data.wake_time).slice(0, 5);
   const existing = await db.getFirstAsync<{ id: number }>('SELECT id FROM SleepSettings LIMIT 1');
   if (existing) {
     await db.runAsync(
       'UPDATE SleepSettings SET bedTime=?, wakeTime=?, isActive=? WHERE id=?',
-      [data.bed_time, data.wake_time, data.is_active ? 1 : 0, existing.id],
+      [bed, wake, data.is_active ? 1 : 0, existing.id],
     );
   } else {
     await db.runAsync(
       'INSERT INTO SleepSettings (bedTime, wakeTime, isActive) VALUES (?, ?, ?)',
-      [data.bed_time, data.wake_time, data.is_active ? 1 : 0],
+      [bed, wake, data.is_active ? 1 : 0],
     );
   }
 }
@@ -831,6 +834,7 @@ export async function pushGoalCheckIn(
 export async function fetchLatestGoalSession(uid: string): Promise<{
   selectedDomains: string[];
   selectedGoals: Record<string, SelectedGoalEntry[]>;
+  selectedRoutines: SelectedRoutineEntry[];
 } | null> {
   const { data, error } = await supabase
     .from('test_results')
@@ -856,6 +860,7 @@ export async function fetchLatestGoalSession(uid: string): Promise<{
     return {
       selectedDomains: parsed.selectedDomains ?? [],
       selectedGoals:   goals as Record<string, SelectedGoalEntry[]>,
+      selectedRoutines: Array.isArray(parsed.selectedRoutines) ? parsed.selectedRoutines : [],
     };
   } catch {
     return null;

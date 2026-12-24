@@ -127,7 +127,8 @@ export default function RootLayout() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1 },
+  // overflow hidden: 바깥으로 삐져나온 배경 원(blob)이 웹에서 가로 스크롤(문서 폭 530px)을 만들지 않도록
+  root: { flex: 1, overflow: 'hidden' },
   blobTopRight: {
     position:        'absolute',
     top:             -140,

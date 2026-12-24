@@ -25,7 +25,7 @@ import type {
   AssessType,
 } from '../types/app';
 import { supabase } from '../lib/supabase';
-import { pushMoodLog, pushRoutineLog, pushUserStats, pushSleepSettings } from '../lib/syncService';
+import { pushMoodLog, pushRoutineItem, pushRoutineLog, pushUserStats, pushSleepSettings } from '../lib/syncService';
 
 // Supabase 푸시용 fire-and-forget 래퍼 — 세션 없거나 네트워크 오류 시 조용히 무시
 function withUid(fn: (uid: string) => Promise<void>): void {
@@ -228,8 +228,9 @@ async function loadFromDB(db: SQLiteDatabase): Promise<LoadedData> {
     gad7Latest:    latestGad7   ?? null,
     phq9History:   histPhq9.slice(-8),
     gad7History:   histGad7.slice(-8),
-    sleepBed:      sleepRow?.bedTime  ?? '23:00',
-    sleepWake:     sleepRow?.wakeTime ?? '06:00',
+    // 예전 서버 내려받기가 "23:00:00" 으로 써 둔 기기도 있어 HH:MM 으로 맞춘다
+    sleepBed:      (sleepRow?.bedTime  ?? '23:00').slice(0, 5),
+    sleepWake:     (sleepRow?.wakeTime ?? '06:00').slice(0, 5),
     sleepActive:   (sleepRow?.isActive ?? 0) === 1,
     routineItems:  routineItemRows,
     routineCounts,
@@ -297,10 +298,12 @@ export const useAppStore = create<AppStore>((set, get) => ({
     const tagsJson  = JSON.stringify([...emotions]);
 
     const prev = get().todayMoodLog;
+    // 스토어가 아직 오늘 기록을 모를 수 있다(초기 로드 전·다른 기기에서 내려받음) → DB 로 확인해 중복 행 방지
+    const existing = prev ?? await db.getFirstAsync<MoodLogRow>('SELECT * FROM MoodLogs WHERE date = ?', [today]);
 
     // 낙관적 업데이트 (id = -1 은 신규 플레이스홀더)
     const optimistic: MoodLogRow = {
-      id:    prev?.id ?? -1,
+      id:    existing?.id ?? -1,
       date:  today,
       score: scoreJson,
       tags:  tagsJson,
@@ -315,11 +318,11 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }));
 
     try {
-      if (prev !== null) {
+      if (existing) {
         // UPDATE
         await db.runAsync(
           'UPDATE MoodLogs SET score=?, tags=?, memo=? WHERE id=?',
-          [scoreJson, tagsJson, note, prev.id],
+          [scoreJson, tagsJson, note, existing.id],
         );
       } else {
         // INSERT — DB에서 발급된 id로 스토어 보정
@@ -342,10 +345,10 @@ export const useAppStore = create<AppStore>((set, get) => ({
     } catch (err) {
       // 롤백
       set(state => ({
-        todayMoodLog: prev,
-        allMoodLogs:  prev === null
+        todayMoodLog: existing ?? null,
+        allMoodLogs:  !existing
           ? state.allMoodLogs.filter(r => r.date !== today)
-          : state.allMoodLogs.map(r => r.date === today ? prev : r),
+          : state.allMoodLogs.map(r => r.date === today ? existing : r),
       }));
       console.error('[AppStore] saveMoodLog 실패:', err);
       throw err;
@@ -411,6 +414,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
     set(state => ({ routineItems: [...state.routineItems, newItem] }));
     // routineTotal 변화 → 위젯 갱신 (단발, 빠른 재클릭 없으므로 디바운스로 충분)
     scheduleWidgetRefresh(db);
+    withUid(uid => pushRoutineItem(uid, db, newItem.id));
   },
 
   // ── deleteRoutineItem ─────────────────────────────────────────────────────
@@ -425,6 +429,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
       await db.runAsync('UPDATE RoutineItems SET isActive = 0 WHERE id = ?', [id]);
       // routineTotal 변화 → 위젯 갱신
       scheduleWidgetRefresh(db);
+      withUid(uid => pushRoutineItem(uid, db, id));
     } catch (err) {
       set({ routineItems: prev });
       console.error('[AppStore] deleteRoutineItem 실패:', err);
@@ -458,6 +463,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
     set(state => ({ routineItems: [...state.routineItems, newItem] }));
     // routineTotal 변화 → 위젯 갱신
     scheduleWidgetRefresh(db);
+    withUid(uid => pushRoutineItem(uid, db, newItem.id));
   },
 
   // ── harvestOlive ──────────────────────────────────────────────────────────
