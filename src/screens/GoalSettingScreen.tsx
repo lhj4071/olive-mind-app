@@ -32,6 +32,7 @@ import { renderTemplate } from '../utils/templateUtils';
 import { supabase } from '../lib/supabase';
 import { useSQLiteContext } from 'expo-sqlite';
 import { addGoalRoutinesLocally, pushGoalSession } from '../lib/syncService';
+import { shadow } from '../styles/shadow';
 
 // ── Domain metadata ───────────────────────────────────────────────────────────
 
@@ -1043,8 +1044,7 @@ const s = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     backgroundColor: C.olive, borderRadius: 999,
     paddingHorizontal: 36, paddingVertical: 15, marginTop: 28,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.18, shadowRadius: 12, elevation: 4,
+    ...shadow({ color: '#000', y: 4, blur: 12, opacity: 0.18, elevation: 4 }),
   },
   completeBtnText: { fontSize: 15, fontWeight: '700', color: '#fff' },
 

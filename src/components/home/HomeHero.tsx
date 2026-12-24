@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSpring, wit
 import { computeTreeLevel } from '../../types/app';
 import { getGreeting, TREE_IMAGES, TREE_MESSAGES } from './homeConstants';
 import { s } from './homeStyles';
+import { shadow } from '../../styles/shadow';
 
 interface Props {
   hasTodayLog:      boolean;
@@ -51,9 +52,9 @@ export default function HomeHero({ hasTodayLog, carePoints, harvestedCount, days
   }, [isHarvestable]);
 
   return (
-    <View style={[s.calmZoneShadow, { shadowColor: greeting.calmBg }]}>
+    <View style={[s.calmZoneShadow, shadow({ color: greeting.calmBg, y: 7, blur: 18, opacity: 0.32, elevation: 7 })]}>
       <View style={[s.calmZone, { backgroundColor: greeting.calmBg }]}>
-        <View style={s.calmHighlight} pointerEvents="none" />
+        <View style={[s.calmHighlight, { pointerEvents: 'none' }]} />
         <View style={s.calmRow}>
           {/* ── 좌측: 인사말 ── */}
           <View style={s.calmLeft}>

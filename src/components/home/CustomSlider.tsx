@@ -14,6 +14,7 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 import { C, THUMB_D, THUMB_R, TRACK_W, USABLE_W } from './homeStyles';
+import { shadow } from '../../styles/shadow';
 
 interface SliderProps { value: number; color: string; onCommit: (v: number) => void; }
 
@@ -98,7 +99,7 @@ const CustomSlider = React.memo(({ value, color, onCommit }: SliderProps) => {
       <View style={sl.wrapper}>
         <View style={sl.trackBg} />
         <Animated.View style={[sl.trackFill, { backgroundColor: color }, fillAnim]} />
-        <Animated.View style={[sl.thumb, { borderColor: color, shadowColor: color }, thumbAnim]}>
+        <Animated.View style={[sl.thumb, { borderColor: color }, shadow({ color, y: 4, blur: 10, opacity: 0.36, elevation: 8 }), thumbAnim]}>
           <AnimatedTextInput
             animatedProps={labelProps}
             editable={false}
@@ -115,7 +116,7 @@ const sl = StyleSheet.create({
   wrapper:   { width: TRACK_W, height: THUMB_D + 4, justifyContent: 'center' },
   trackBg:   { position: 'absolute', left: THUMB_R, right: THUMB_R, height: 6, borderRadius: 3, backgroundColor: C.border },
   trackFill: { position: 'absolute', left: THUMB_R, height: 6, borderRadius: 3 },
-  thumb:     { position: 'absolute', width: THUMB_D, height: THUMB_D, borderRadius: THUMB_R, backgroundColor: C.white, borderWidth: 3, alignItems: 'center', justifyContent: 'center', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.36, shadowRadius: 10, elevation: 8 },
+  thumb:     { position: 'absolute', width: THUMB_D, height: THUMB_D, borderRadius: THUMB_R, backgroundColor: C.white, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },   // 그림자는 색에 맞춰 렌더에서
   thumbLabel: {
     fontSize:           11,
     fontWeight:         '700',

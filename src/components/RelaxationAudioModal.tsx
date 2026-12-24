@@ -16,6 +16,7 @@ import { contentWidth } from '../styles/layout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '../lib/supabase';
 import { C } from '../styles/theme';
+import { shadow } from '../styles/shadow';
 
 const STORAGE_BASE_URL =
   'https://pmdwqeknvcesjeaglnma.supabase.co/storage/v1/object/public/relaxation-audio/';
@@ -538,11 +539,7 @@ const m = StyleSheet.create({
     height:       16,
     borderRadius: 8,
     top:          -6,
-    shadowColor:  '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.35,
-    shadowRadius:  4,
-    elevation:     4,
+    ...shadow({ color: '#000', y: 2, blur: 4, opacity: 0.35, elevation: 4 }),
   },
 
   // ── 재생 버튼 ──

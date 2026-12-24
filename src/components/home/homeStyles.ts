@@ -3,6 +3,7 @@
 import { StyleSheet } from 'react-native';
 import { C as _C } from '../../styles/theme';
 import { contentWidth } from '../../styles/layout';
+import { shadow } from '../../styles/shadow';
 
 // ── Layout constants ──────────────────────────────────────────────────────────
 export const SCREEN_W = contentWidth();   // 본문 열 폭 (넓은 화면에선 창 폭이 아님)
@@ -30,7 +31,7 @@ export const s = StyleSheet.create({
   content: { paddingHorizontal: CARD_MX, paddingTop: 8, paddingBottom: 16 },
 
   // Calm Zone
-  calmZoneShadow: { borderRadius: 22, marginBottom: 14, shadowOffset: { width: 0, height: 7 }, shadowOpacity: 0.32, shadowRadius: 18, elevation: 7 },
+  calmZoneShadow: { borderRadius: 22, marginBottom: 14 },   // 그림자는 시간대 색에 맞춰 HomeHero 에서
   calmZone:    { borderRadius: 22, padding: 14, overflow: 'hidden', position: 'relative', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)' },
   calmHighlight: { position: 'absolute', top: 0, left: 0, right: 0, height: 1.5, backgroundColor: 'rgba(255,255,255,0.55)' },
   calmRow:     { flexDirection: 'row', alignItems: 'center' },
@@ -52,7 +53,7 @@ export const s = StyleSheet.create({
   treeMessageWithered:  { color: 'rgba(255,255,255,0.45)', fontStyle: 'italic' },
 
   // Anxiety banner
-  anxietyBanner:     { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'rgba(99,119,70,0.12)', borderRadius: 20, paddingVertical: 15, paddingHorizontal: 18, marginBottom: 16, borderWidth: 1, borderColor: 'rgba(99,119,70,0.35)', shadowColor: C.olive, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.12, shadowRadius: 10, elevation: 3 },
+  anxietyBanner:     { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'rgba(99,119,70,0.12)', borderRadius: 20, paddingVertical: 15, paddingHorizontal: 18, marginBottom: 16, borderWidth: 1, borderColor: 'rgba(99,119,70,0.35)', ...shadow({ color: C.olive, y: 3, blur: 10, opacity: 0.12, elevation: 3 }) },
   anxietyBannerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
   anxietyBannerTitle:{ fontSize: 14, fontWeight: '500', color: C.oliveDark },
   anxietyBannerDesc: { fontSize: 13, color: C.oliveDark, marginTop: 2, lineHeight: 19 },
@@ -62,7 +63,7 @@ export const s = StyleSheet.create({
   sectionSub:     { fontSize: 13, color: C.textMuted, marginBottom: 16, lineHeight: 20 },
 
   // Card
-  card:      { backgroundColor: C.card, borderRadius: 26, padding: CARD_PAD + 2, marginBottom: 18, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(231,221,203,0.85)', shadowColor: C.olive, shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.18, shadowRadius: 14, elevation: 5 },
+  card:      { backgroundColor: C.card, borderRadius: 26, padding: CARD_PAD + 2, marginBottom: 18, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(231,221,203,0.85)', ...shadow({ color: C.olive, y: 5, blur: 14, opacity: 0.18, elevation: 5 }) },
   cardTitle: { fontSize: 16, fontWeight: '500', color: C.text, marginBottom: 4, letterSpacing: -0.1 },
   cardDesc:  { fontSize: 13, color: C.textMuted, marginBottom: 18, lineHeight: 20 },
 
@@ -90,7 +91,7 @@ export const s = StyleSheet.create({
   charCount: { fontSize: 11, color: C.textMuted, textAlign: 'right', marginTop: 7 },
 
   // Save button
-  saveBtn:     { borderRadius: 100, paddingVertical: 17, alignItems: 'center', shadowColor: C.olive, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.25, shadowRadius: 8, elevation: 4 },
+  saveBtn:     { borderRadius: 100, paddingVertical: 17, alignItems: 'center', ...shadow({ color: C.olive, y: 3, blur: 8, opacity: 0.25, elevation: 4 }) },
   saveBtnText: { fontSize: 16, fontWeight: '500', color: C.white, letterSpacing: 0.3 },
 
   // Modal
@@ -154,7 +155,7 @@ export const s = StyleSheet.create({
   categoryWords:{ fontSize: 13, color: C.textMuted, lineHeight: 20 },
 
   // Sleep settings modal
-  sleepInputCard: { backgroundColor: C.card, borderRadius: 26, borderWidth: 1, borderColor: 'rgba(231,221,203,0.85)', padding: 22, marginBottom: 18, shadowColor: C.olive, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.14, shadowRadius: 12, elevation: 4 },
+  sleepInputCard: { backgroundColor: C.card, borderRadius: 26, borderWidth: 1, borderColor: 'rgba(231,221,203,0.85)', padding: 22, marginBottom: 18, ...shadow({ color: C.olive, y: 4, blur: 12, opacity: 0.14, elevation: 4 }) },
   sleepInputLabel:{ fontSize: 15, fontWeight: '500', color: C.text, marginBottom: 10 },
   sleepInput:     { borderWidth: 1, borderColor: C.border, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 13, fontSize: 22, fontWeight: '600', color: C.text, backgroundColor: C.bg, textAlign: 'center', letterSpacing: 2 },
   sleepInputHint: { fontSize: 12, color: C.textMuted, marginTop: 7, lineHeight: 18 },
@@ -174,11 +175,7 @@ export const s = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical:  16,
     marginBottom:     14,
-    shadowColor:      C.olive,
-    shadowOffset:     { width: 0, height: 4 },
-    shadowOpacity:    0.14,
-    shadowRadius:     12,
-    elevation:        4,
+    ...shadow({ color: C.olive, y: 4, blur: 12, opacity: 0.14, elevation: 4 }),
   },
   checkInLeft: {
     flexDirection: 'row',
@@ -199,11 +196,7 @@ export const s = StyleSheet.create({
     paddingTop:       14,
     paddingBottom:    6,
     marginBottom:     18,
-    shadowColor:      C.olive,
-    shadowOffset:     { width: 0, height: 4 },
-    shadowOpacity:    0.14,
-    shadowRadius:     12,
-    elevation:        4,
+    ...shadow({ color: C.olive, y: 4, blur: 12, opacity: 0.14, elevation: 4 }),
   },
   routineProgressTrack: {
     height:          4,
@@ -329,11 +322,7 @@ export const s = StyleSheet.create({
     borderRadius:    999,
     paddingVertical:  13,
     paddingHorizontal: 20,
-    shadowColor:     C.olive,
-    shadowOpacity:   0.3,
-    shadowRadius:    10,
-    shadowOffset:    { width: 0, height: 5 },
-    elevation:       5,
+    ...shadow({ color: C.olive, y: 5, blur: 10, opacity: 0.3, elevation: 5 }),
   },
   routineGoalCtaText: {
     fontSize:   14,

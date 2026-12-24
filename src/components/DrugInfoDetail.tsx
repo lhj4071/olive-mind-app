@@ -158,7 +158,7 @@ export default function DrugInfoDetail({ part, onBack }: Props) {
           <Text style={s.backLabel}>목록</Text>
         </TouchableOpacity>
         <Text style={s.headerTitle} numberOfLines={1}>{part.title}</Text>
-        <View style={s.backBtn} pointerEvents="none" />
+        <View style={[s.backBtn, { pointerEvents: 'none' }]} />
       </View>
 
       <ScrollView

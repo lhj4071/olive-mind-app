@@ -18,6 +18,7 @@ import { supabase } from '../lib/supabase';
 import { fetchLatestGoalSession, pushGoalCheckIn } from '../lib/syncService';
 import { getGoalLadder, type SelectedGoalEntry } from '../store/useGoalStore';
 import { renderTemplate } from '../utils/templateUtils';
+import { shadow } from '../styles/shadow';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -385,6 +386,6 @@ const s = StyleSheet.create({
 
   doneBtn:       { backgroundColor: C.olive, borderRadius: 999, paddingVertical: 16,
                    alignItems: 'center', marginTop: 24,
-                   shadowColor: C.olive, shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } },
+                   ...shadow({ color: C.olive, y: 6, blur: 12, opacity: 0.3 }) },
   doneBtnText:   { fontSize: 16, fontWeight: '700', color: C.bg },
 });

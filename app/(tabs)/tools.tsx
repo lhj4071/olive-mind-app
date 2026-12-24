@@ -47,6 +47,9 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from '../../src/styles/theme';
 import { useBreathSession, BREATH_TIMINGS, type TempoOption } from '../../src/hooks/useBreathSession';
+import { shadow } from '../../src/styles/shadow';
+
+const cardShadow = (color: string) => shadow({ color, y: 8, blur: 18, opacity: 0.26, elevation: 8 });
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const REQUIRED_CYCLES = 6;
@@ -151,7 +154,7 @@ const dc = StyleSheet.create({
   pageTitle:            { fontSize: 22, fontWeight: '700', color: C.text, letterSpacing: -0.4, marginBottom: 6 },
   pageSub:              { fontSize: 14, color: C.textMuted, lineHeight: 22 },
   grid:                 { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginBottom: 32 },
-  cardOuter:            { width: CARD_SIZE, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.26, shadowRadius: 18, elevation: 8 },
+  cardOuter:            { width: CARD_SIZE },   // 그림자는 카드 색에 맞춰 cardShadow() 로
   card:                 { width: CARD_SIZE, height: CARD_H, borderRadius: 22, borderWidth: 1, overflow: 'hidden' },
   cardInner:            { flex: 1, padding: 18 },
   cardHighlight:        { position: 'absolute', top: 0, left: 0, right: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.85)' },
@@ -189,7 +192,7 @@ function ToolCard({
   return (
     <Animated.View
       entering={FadeInDown.delay(index * 90).springify().damping(18).stiffness(120)}
-      style={[dc.cardOuter, cardAnim, { shadowColor: tool.iconColor }]}
+      style={[dc.cardOuter, cardAnim, cardShadow(tool.iconColor)]}
     >
       <LinearGradient
         colors={tool.cardGradient}
@@ -197,7 +200,7 @@ function ToolCard({
         start={{ x: 0.1, y: 0 }}
         end={{ x: 1, y: 1 }}
       >
-        <View style={dc.cardHighlight} pointerEvents="none" />
+        <View style={[dc.cardHighlight, { pointerEvents: 'none' }]} />
         <TouchableOpacity
           style={dc.cardInner}
           activeOpacity={1}
@@ -239,7 +242,7 @@ function RelaxToolCard({
   return (
     <Animated.View
       entering={FadeInDown.delay(index * 80).springify().damping(18).stiffness(120)}
-      style={[dc.cardOuter, cardAnim, { shadowColor: C.olive }]}
+      style={[dc.cardOuter, cardAnim, cardShadow(C.olive)]}
     >
       <LinearGradient
         colors={['rgba(255,255,255,0.96)', 'rgba(99,119,70,0.18)']}
@@ -247,7 +250,7 @@ function RelaxToolCard({
         start={{ x: 0.1, y: 0 }}
         end={{ x: 1, y: 1 }}
       >
-        <View style={dc.cardHighlight} pointerEvents="none" />
+        <View style={[dc.cardHighlight, { pointerEvents: 'none' }]} />
         <TouchableOpacity
           style={dc.cardInner}
           activeOpacity={1}
@@ -639,13 +642,11 @@ export default function ToolsScreen() {
 
         <LinearGradient
           colors={['rgba(244, 232, 214, 0.75)', 'rgba(244, 232, 214, 0)']}
-          style={bm.topGradient}
-          pointerEvents="none"
+          style={[bm.topGradient, { pointerEvents: 'none' }]}
         />
         <LinearGradient
           colors={['rgba(244, 232, 214, 0)', 'rgba(244, 232, 214, 0.85)', C.bg]}
-          style={bm.bottomGradient}
-          pointerEvents="none"
+          style={[bm.bottomGradient, { pointerEvents: 'none' }]}
         />
 
         <View style={bm.overlay}>
@@ -818,7 +819,7 @@ export default function ToolsScreen() {
         <View style={s.pmrOrbContainer}>
           <View style={[s.pmrOrbGlow, { borderColor: pmrPhase === 'tense' ? '#BF6B6B55' : '#63774655' }]} />
           <Animated.View style={[s.pmrOrb, orbAnimStyle]} />
-          <View style={s.pmrOrbTextOverlay} pointerEvents="none">
+          <View style={[s.pmrOrbTextOverlay, { pointerEvents: 'none' }]}>
             <Text style={s.pmrGuideMsg}>{pmrPhase === 'tense' ? curPmrStep.tenseMsg : curPmrStep.relaxMsg}</Text>
             <Text style={s.pmrTimerNum}>{pmrTimeLeft}</Text>
             <Text style={s.pmrTimerUnit}>초</Text>
@@ -946,7 +947,7 @@ const s = StyleSheet.create({
   pmrPhasePillText:{ color: C.text, fontSize: 13, fontWeight: '500', letterSpacing: 0.4 },
   pmrOrbContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   pmrOrbGlow:      { position: 'absolute', width: ORB_SIZE + 60, height: ORB_SIZE + 60, borderRadius: (ORB_SIZE + 60) / 2, borderWidth: 1.5 },
-  pmrOrb:          { width: ORB_SIZE, height: ORB_SIZE, borderRadius: ORB_SIZE / 2, shadowColor: C.olive, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.45, shadowRadius: 36, elevation: 18 },
+  pmrOrb:          { width: ORB_SIZE, height: ORB_SIZE, borderRadius: ORB_SIZE / 2, ...shadow({ color: C.olive, y: 0, blur: 36, opacity: 0.45, elevation: 18 }) },
   pmrOrbTextOverlay:{ position: 'absolute', alignItems: 'center', paddingHorizontal: 32 },
   pmrGuideMsg:     { fontSize: 16, color: C.text, textAlign: 'center', lineHeight: 26, marginBottom: 24, fontWeight: '400' },
   pmrTimerNum:     { fontSize: 72, fontWeight: '700', color: C.text, lineHeight: 76 },
@@ -992,7 +993,7 @@ const s = StyleSheet.create({
 // ── STOP 인라인 카드 스타일 ────────────────────────────────────────────────────
 const sc = StyleSheet.create({
   wrapper:      { marginBottom: 24 },
-  card:         { borderRadius: 22, borderWidth: 1, borderColor: 'rgba(0,0,0,0.06)', borderTopWidth: 3, overflow: 'hidden', padding: 18, shadowColor: '#000', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.10, shadowRadius: 14, elevation: 6 },
+  card:         { borderRadius: 22, borderWidth: 1, borderColor: 'rgba(0,0,0,0.06)', borderTopWidth: 3, overflow: 'hidden', padding: 18, ...shadow({ color: '#000', y: 6, blur: 14, opacity: 0.10, elevation: 6 }) },
   topRow:       { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
   labelRow:     { flexDirection: 'row', alignItems: 'center', gap: 5 },
   label:        { fontSize: 13, fontWeight: '600', letterSpacing: 0.2 },
@@ -1060,7 +1061,7 @@ const bm = StyleSheet.create({
   tempoLabel:     { fontSize: 12, fontWeight: '500', color: C.textMuted, marginBottom: 8 },
   tempoTabs:      { flexDirection: 'row', backgroundColor: 'rgba(0,0,0,0.05)', borderRadius: 14, padding: 3, width: '100%' },
   tempoTab:       { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 12 },
-  tempoTabActive: { backgroundColor: C.white, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.1, shadowRadius: 2, elevation: 2 },
+  tempoTabActive: { backgroundColor: C.white, ...shadow({ color: '#000', y: 1, blur: 2, opacity: 0.1, elevation: 2 }) },
   tempoTabText:       { fontSize: 12, color: C.dim, fontWeight: '400' },
   tempoTabTextActive: { color: C.oliveDark, fontWeight: '600' },
   cycleRow:     { flexDirection: 'row', gap: 14, marginBottom: 12 },

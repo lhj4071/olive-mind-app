@@ -151,8 +151,8 @@ export default function RootLayout() {
         style={s.root}
       >
         {/* 환경광 블롭 — Calm 앱 수준의 배경 깊이감 */}
-        <View style={s.blobTopRight} pointerEvents="none" />
-        <View style={s.blobBottomLeft} pointerEvents="none" />
+        <View style={[s.blobTopRight, { pointerEvents: 'none' }]} />
+        <View style={[s.blobBottomLeft, { pointerEvents: 'none' }]} />
         {dbFailed ? <DbErrorScreen /> : (
           <SQLiteProvider
             databaseName="olive-mind.db"

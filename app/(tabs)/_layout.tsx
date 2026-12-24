@@ -9,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Tabs, router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Home, Pill, Wrench, BookOpen, BarChart2, Moon, Wind } from 'lucide-react-native';
+import { shadow } from '../../src/styles/shadow';
 
 const ACTIVE   = '#637746';   // dawn olive
 
@@ -104,11 +105,7 @@ export default function TabLayout() {
             paddingTop:      7,
             paddingBottom:   7,
             height:          62,
-            shadowColor:     '#637746',
-            shadowOffset:    { width: 0, height: -3 },
-            shadowOpacity:   0.10,
-            shadowRadius:    12,
-            elevation:       16,
+            ...shadow({ color: '#637746', y: -3, blur: 12, opacity: 0.10, elevation: 16 }),
           },
           tabBarLabelStyle: isWide
             ? { fontSize: 14, fontWeight: '500' }

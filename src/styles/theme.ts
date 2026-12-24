@@ -1,6 +1,8 @@
 // ── Olive Mind Design System ──────────────────────────────────────────────────
 // Calm, Headspace 수준의 정서적 안정감을 목표로 한 디자인 토큰
 
+import { shadow } from './shadow';
+
 export const T = {
   // ── Colors ─────────────────────────────────────────────────────────────────
   // 새벽(Dawn) 리스킨 — 따뜻한 크림 배경 + 프로스티드 글라스 카드
@@ -75,10 +77,10 @@ export const T = {
   // ── Shadows ─────────────────────────────────────────────────────────────────
   // 올리브 컬러 그림자 — Calm앱 수준의 깊이감 (black 그림자 대신 브랜드 컬러 사용)
   shadow: {
-    sm:  { shadowColor: '#637746', shadowOffset: { width: 0, height: 2  }, shadowOpacity: 0.12, shadowRadius: 6,  elevation: 2 },
-    md:  { shadowColor: '#637746', shadowOffset: { width: 0, height: 4  }, shadowOpacity: 0.16, shadowRadius: 12, elevation: 4 },
-    lg:  { shadowColor: '#637746', shadowOffset: { width: 0, height: 8  }, shadowOpacity: 0.22, shadowRadius: 20, elevation: 7 },
-    xl:  { shadowColor: '#637746', shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.28, shadowRadius: 28, elevation: 10 },
+    sm:  shadow({ color: '#637746', y: 2, blur: 6, opacity: 0.12, elevation: 2 }),
+    md:  shadow({ color: '#637746', y: 4, blur: 12, opacity: 0.16, elevation: 4 }),
+    lg:  shadow({ color: '#637746', y: 8, blur: 20, opacity: 0.22, elevation: 7 }),
+    xl:  shadow({ color: '#637746', y: 12, blur: 28, opacity: 0.28, elevation: 10 }),
   },
 
   // ── Gradients ───────────────────────────────────────────────────────────────

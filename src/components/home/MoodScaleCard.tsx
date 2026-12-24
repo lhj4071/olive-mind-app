@@ -17,7 +17,7 @@ interface Props {
 export default function MoodScaleCard({ sliders, onChange }: Props) {
   return (
     <LinearGradient colors={['rgba(255,255,255,0.96)', 'rgba(99,119,70,0.09)']} style={s.card} start={{ x: 0.1, y: 0 }} end={{ x: 1, y: 1 }}>
-      <View style={s.cardHighlightStrip} pointerEvents="none" />
+      <View style={[s.cardHighlightStrip, { pointerEvents: 'none' }]} />
       <View style={s.cardTitleRow}>
         <View style={{ flex: 1 }}>
           <Text style={s.cardTitle}>오늘의 상태 척도</Text>
