@@ -1,0 +1,7 @@
+{ "profile": "prof-login", "width": 430, "height": 1200, "steps": [
+  {"go": "http://localhost:8082/"}, {"wait": 25000},
+  {"type": ["아이디 입력","claude_test"]}, {"type": ["비밀번호 입력","<비밀번호>"]},
+  {"clickNth": ["로그인", 1]}, {"wait": 8000},
+  {"eval": "location.pathname + ' ' + (document.body.innerText.includes('오늘의 상태 척도')?'HOME':'?')"},
+  {"go": "about:blank"}, {"wait": 2500}
+]}

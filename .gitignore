@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# 웹 시험 도구: 실행 기록·브라우저 프로필·스크린샷
+tools/web-test/runs/

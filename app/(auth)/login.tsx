@@ -8,8 +8,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase, FAKE_DOMAIN } from '../../src/lib/supabase';
 import { C } from '../../src/styles/theme';
 
-const APPROVAL_CODE = 'olive2026';
-
 type Tab = 'login' | 'register';
 
 export default function LoginScreen() {
@@ -83,18 +81,35 @@ export default function LoginScreen() {
     if (pw !== pw2) {
       setError('비밀번호가 일치하지 않습니다.'); return;
     }
-    if (code !== APPROVAL_CODE) {
-      setError('올바르지 않은 승인 코드입니다.'); return;
+    if (!code) {
+      setError('승인 코드를 입력해 주세요.'); return;
     }
 
     setError(null);
     setLoading(true);
     try {
+      // 코드는 서버가 검사한다 (supabase/migrations/20261224000002_signup_approval_code.sql).
+      // 여기서 먼저 물어보는 건 알맞은 안내를 보여주기 위해서이고, 실제로 막는 건 가입 시 서버 트리거.
+      const { data: codeOk, error: codeErr } = await supabase.rpc('check_signup_code', { p_code: code });
+      if (codeErr) {
+        setError('승인 코드를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.'); return;
+      }
+      if (codeOk !== true) {
+        setError('올바르지 않은 승인 코드입니다.'); return;
+      }
+
       const email = id + FAKE_DOMAIN;
-      const { error: authErr } = await supabase.auth.signUp({ email, password: pw });
+      const { error: authErr } = await supabase.auth.signUp({
+        email,
+        password: pw,
+        options: { data: { approval_code: code } },
+      });
       if (authErr) {
         if (authErr.message.includes('already registered')) {
           setError('이미 사용 중인 아이디입니다.');
+        } else if (authErr.message.includes('approval code') || authErr.message.includes('Database error')) {
+          // 서버 트리거가 거절함 (코드가 그 사이 바뀌었거나 꺼진 경우)
+          setError('올바르지 않은 승인 코드입니다.');
         } else {
           setError('가입 실패: ' + authErr.message);
         }
