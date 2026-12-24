@@ -17,6 +17,7 @@ import { pullFromSupabase } from '../src/lib/syncService';
 import { centeredColumn } from '../src/styles/layout';
 import { markDbOpened, reopenApp, tryRecoverDbOpen } from '../src/lib/dbRecovery';
 import { C } from '../src/styles/theme';
+import AlertHost from '../src/components/AlertHost';
 
 if (Platform.OS === 'android') {
   registerWidgetTaskHandler(widgetTaskHandler);
@@ -164,6 +165,8 @@ export default function RootLayout() {
             </ThemeProvider>
           </SQLiteProvider>
         )}
+        {/* 웹 알림창 (showAlert) — 저장소가 안 열려도 뜨도록 바깥에 */}
+        <AlertHost />
       </LinearGradient>
     </GestureHandlerRootView>
   );
