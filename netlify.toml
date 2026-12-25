@@ -1,0 +1,30 @@
+# Netlify 배포 설정 — 웹판 (2026-12-25)
+# 자세한 이유는 docs/플랫폼_원칙.md 4절 '배포'.
+
+[build]
+  command = "npx expo export --platform web"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# 웹 기기 저장(expo-sqlite 웹판)은 SharedArrayBuffer 가 필요 → 교차 출처 격리 헤더.
+# COEP 는 require-corp: credentialless 는 iPhone Safari 가 지원하지 않아 거기서 기기 저장이 열리지 않음.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Cross-Origin-Opener-Policy   = "same-origin"
+    Cross-Origin-Embedder-Policy = "require-corp"
+
+# 약 사진: 식약처 서버는 CORP 헤더를 보내지 않아 require-corp 에서 막힘 → 우리 주소를 거쳐 받음.
+# 앱 코드(src/lib/drugImage.ts)가 웹에서만 주소를 /drug-img/… 로 바꾼다.
+[[redirects]]
+  from   = "/drug-img/*"
+  to     = "https://nedrug.mfds.go.kr/pbp/cmn/itemImageDownload/:splat"
+  status = 200
+
+# 페이지 하나짜리 앱(web.output = single): 어떤 주소로 들어와도 index.html
+[[redirects]]
+  from   = "/*"
+  to     = "/index.html"
+  status = 200

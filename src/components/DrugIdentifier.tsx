@@ -23,6 +23,7 @@ import {
   SearchResult,
   searchDrugs,
 } from '../services/drugIdentificationService';
+import { drugImageUri } from '../lib/drugImage';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 type FormOption = 'tablet' | 'capsule' | 'unknown';
@@ -405,7 +406,7 @@ export default function DrugIdentifier({ onSelect, onClose }: DrugIdentifierProp
           activeOpacity={drug.imageUrl ? 0.8 : 1}
         >
           {drug.imageUrl ? (
-            <Image source={{ uri: drug.imageUrl }} style={s.drugImg} resizeMode="contain" />
+            <Image source={{ uri: drugImageUri(drug.imageUrl) }} style={s.drugImg} resizeMode="contain" />
           ) : (
             <View style={[s.drugImg, s.drugImgPlaceholder]}>
               <Text style={s.drugImgPlaceholderText}>💊</Text>
@@ -568,7 +569,7 @@ export default function DrugIdentifier({ onSelect, onClose }: DrugIdentifierProp
               onPress={() => setZoomUri(drug.imageUrl)}
               activeOpacity={0.85}
             >
-              <Image source={{ uri: drug.imageUrl }} style={s.detailImg} resizeMode="contain" />
+              <Image source={{ uri: drugImageUri(drug.imageUrl) }} style={s.detailImg} resizeMode="contain" />
               <Text style={s.detailImgHint}>탭하여 확대</Text>
             </TouchableOpacity>
           ) : (
@@ -635,7 +636,7 @@ export default function DrugIdentifier({ onSelect, onClose }: DrugIdentifierProp
       {/* 이미지 확대 모달 */}
       <AppModal visible={!!zoomUri} transparent animationType="fade" onRequestClose={() => setZoomUri(null)}>
         <TouchableOpacity style={s.zoomOverlay} onPress={() => setZoomUri(null)} activeOpacity={1}>
-          <Image source={{ uri: zoomUri ?? '' }} style={s.zoomImg} resizeMode="contain" />
+          <Image source={{ uri: zoomUri ? drugImageUri(zoomUri) : '' }} style={s.zoomImg} resizeMode="contain" />
           <Text style={s.zoomHint}>탭하여 닫기</Text>
         </TouchableOpacity>
       </AppModal>
